@@ -2,7 +2,14 @@
 
 ## Repo state
 
-Pre-scaffold: no application code, no `package.json`, no CI, no lint/test/build commands exist yet. Do not assume tooling — verify before running commands. The stack is decided (TypeScript / Next.js App Router / Drizzle / Postgres) but not installed.
+Scaffolded (2026-12-14): Next.js 16 + npm, Drizzle, Auth.js v5, Tailwind 4. No tests exist yet — the first test runner lands with the manual-entry MVP. Stack decisions in ADR-0001 are installed as decided.
+
+## Developer commands
+
+- `npm run dev` / `npm run build` / `npm run lint` / `npm run typecheck`
+- `npm run db:generate` → SQL migration in `drizzle/`; `npm run db:migrate` applies. `drizzle-kit` reads `.env` itself (`DATABASE_URL`).
+- Local Postgres: db `pricehawk_dev`, role `pricehawk`, TCP `localhost:5432` (trust auth locally — no password needed on this machine).
+- Typecheck fails until `.next/types/*.d.ts` exist (referenced from `next-env.d.ts`) — run `npm run build` or `next dev` once after a clean clone before `typecheck`.
 
 ## Source of truth
 
@@ -18,6 +25,12 @@ Key invariants from ADR-0002 that are easy to violate:
 ## Next.js 16 (installed version — differs from common training data)
 
 This is NOT the Next.js you know: breaking API/convention/file-structure changes vs older Next. Read the relevant guide in `node_modules/next/dist/docs/` before writing Next code (the block auto-added to this file by `next dev` marks these rules — do not remove it).
+
+Quirks already hit in this repo:
+
+- `middleware.ts` is deprecated — route guards go in `src/proxy.ts` (single file, same level as `app/`). Keep it to cookie-presence redirects; real session checks belong in server components/handlers.
+- Cache Components/PPR are on: pages touching `cookies()`/`auth()` must wrap the access in `<Suspense>` or declare `export const instant = false`, otherwise `next build` fails at prerender. A suspended server component calling `auth()` additionally needs `await connection()` first — unstable crypto reads abort the prerender at runtime even when the build passed.
+- Auth.js v5 runs credentials-only with `session: { strategy: "jwt" }` and **no `DrizzleAdapter`** — the adapter's `createUser` cannot populate `users.password_hash` (`NOT NULL`); see `docs/architecture.md` for the OAuth preconditions.
 
 ## Conventions
 

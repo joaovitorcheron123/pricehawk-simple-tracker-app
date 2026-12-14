@@ -2,6 +2,7 @@ import { relations } from "drizzle-orm";
 import {
   AnyPgColumn,
   bigint,
+  index,
 
   date,
   integer,
@@ -23,9 +24,9 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   name: text("name"),
   passwordHash: text("password_hash").notNull(),
-  emailVerified: timestamp("email_verified", { mode: "date" }),
+  emailVerified: timestamp("email_verified", { mode: "date", withTimezone: true }),
   image: text("image"),
-  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 });
 
 export const accounts = pgTable(
@@ -53,7 +54,7 @@ export const sessions = pgTable("sessions", {
   userId: uuid("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
-  expires: timestamp("expires", { mode: "date" }).notNull(),
+  expires: timestamp("expires", { mode: "date", withTimezone: true }).notNull(),
 });
 
 export const verificationTokens = pgTable(
@@ -61,7 +62,7 @@ export const verificationTokens = pgTable(
   {
     identifier: text("identifier").notNull(),
     token: text("token").notNull(),
-    expires: timestamp("expires", { mode: "date" }).notNull(),
+    expires: timestamp("expires", { mode: "date", withTimezone: true }).notNull(),
   },
   (vt) => [primaryKey({ columns: [vt.identifier, vt.token] })],
 );
@@ -87,7 +88,7 @@ export const savedSearches = pgTable(
     cabinClass: text("cabin_class"),
     carrier: text("carrier"),
     paramsHash: text("params_hash").notNull(),
-    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("saved_searches_user_hash_idx").on(t.userId, t.paramsHash)],
 );
@@ -101,7 +102,7 @@ export const pricePoints = pgTable(
     savedSearchId: uuid("saved_search_id")
       .notNull()
       .references(() => savedSearches.id, { onDelete: "cascade" }),
-    capturedAt: timestamp("captured_at", { mode: "date" }).notNull().defaultNow(),
+    capturedAt: timestamp("captured_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     amountMinorUnits: bigint("amount_minor_units", { mode: "number" }).notNull(),
     currency: text("currency").notNull(),
     source: priceSources("source").notNull().default("manual"),
@@ -110,7 +111,7 @@ export const pricePoints = pgTable(
       onDelete: "set null",
     }),
   },
-  (t) => [uniqueIndex("price_points_search_captured_idx").on(t.savedSearchId, t.capturedAt)],
+  (t) => [index("price_points_search_captured_idx").on(t.savedSearchId, t.capturedAt)],
 );
 
 export const fxRates = pgTable(

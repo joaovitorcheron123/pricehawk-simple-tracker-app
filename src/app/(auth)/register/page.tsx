@@ -31,8 +31,13 @@ export default function RegisterPage() {
       return;
     }
 
-    await signIn("credentials", { email, password, redirect: false });
+    const signInRes = await signIn("credentials", { email, password, redirect: false });
     setLoading(false);
+    if (signInRes?.error) {
+      setError("Account created — please sign in");
+      router.push("/login");
+      return;
+    }
     router.push("/dashboard");
     router.refresh();
   }

@@ -1,18 +1,15 @@
 import NextAuth from "next-auth";
-import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { accounts, sessions, users, verificationTokens } from "@/db/schema";
+import { users } from "@/db/schema";
 
+// DrizzleAdapter is intentionally NOT wired while this is credentials-only:
+// adapter.createUser inserts no password_hash (NOT NULL), so wiring it now would
+// break on the first OAuth provider added. accounts/sessions/verification_tokens
+// tables stay in the schema for that future; see docs/architecture.md.
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  adapter: DrizzleAdapter(db, {
-    usersTable: users,
-    accountsTable: accounts,
-    sessionsTable: sessions,
-    verificationTokensTable: verificationTokens,
-  }),
   session: { strategy: "jwt" },
   pages: { signIn: "/login" },
   providers: [

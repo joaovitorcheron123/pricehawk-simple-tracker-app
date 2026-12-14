@@ -34,7 +34,12 @@ export async function POST(req: Request) {
   const [created] = await db
     .insert(users)
     .values({ email, passwordHash, name })
+    .onConflictDoNothing()
     .returning({ id: users.id, email: users.email });
+
+  if (!created) {
+    return NextResponse.json({ error: "Email already registered" }, { status: 409 });
+  }
 
   return NextResponse.json({ user: created }, { status: 201 });
 }

@@ -26,7 +26,7 @@ CREATE TABLE "fx_rates" (
 CREATE TABLE "price_points" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"saved_search_id" uuid NOT NULL,
-	"captured_at" timestamp DEFAULT now() NOT NULL,
+	"captured_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"amount_minor_units" bigint NOT NULL,
 	"currency" text NOT NULL,
 	"source" "price_source" DEFAULT 'manual' NOT NULL,
@@ -47,13 +47,13 @@ CREATE TABLE "saved_searches" (
 	"cabin_class" text,
 	"carrier" text,
 	"params_hash" text NOT NULL,
-	"created_at" timestamp DEFAULT now() NOT NULL
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "sessions" (
 	"session_token" text PRIMARY KEY NOT NULL,
 	"user_id" uuid NOT NULL,
-	"expires" timestamp NOT NULL
+	"expires" timestamp with time zone NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "users" (
@@ -61,16 +61,16 @@ CREATE TABLE "users" (
 	"email" text NOT NULL,
 	"name" text,
 	"password_hash" text NOT NULL,
-	"email_verified" timestamp,
+	"email_verified" timestamp with time zone,
 	"image" text,
-	"created_at" timestamp DEFAULT now() NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "users_email_unique" UNIQUE("email")
 );
 --> statement-breakpoint
 CREATE TABLE "verification_tokens" (
 	"identifier" text NOT NULL,
 	"token" text NOT NULL,
-	"expires" timestamp NOT NULL,
+	"expires" timestamp with time zone NOT NULL,
 	CONSTRAINT "verification_tokens_identifier_token_pk" PRIMARY KEY("identifier","token")
 );
 --> statement-breakpoint
@@ -79,5 +79,5 @@ ALTER TABLE "price_points" ADD CONSTRAINT "price_points_saved_search_id_saved_se
 ALTER TABLE "price_points" ADD CONSTRAINT "price_points_supersedes_id_price_points_id_fk" FOREIGN KEY ("supersedes_id") REFERENCES "public"."price_points"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "saved_searches" ADD CONSTRAINT "saved_searches_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE UNIQUE INDEX "price_points_search_captured_idx" ON "price_points" USING btree ("saved_search_id","captured_at");--> statement-breakpoint
+CREATE INDEX "price_points_search_captured_idx" ON "price_points" USING btree ("saved_search_id","captured_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "saved_searches_user_hash_idx" ON "saved_searches" USING btree ("user_id","params_hash");
